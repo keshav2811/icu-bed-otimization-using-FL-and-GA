@@ -1,5 +1,3 @@
-# Generated from ICU_BED__ASSIGNMENT.ipynb. Run: python icu_bed_optimizer.py
-
 # ============================================================================
 # ICU BED ASSIGNMENT OPTIMIZATION — Fuzzy Logic + Genetic Algorithm
 # Cognitive CodeQuest 2025 (revised)
@@ -300,51 +298,52 @@ def summarize(name, assigned, beds):
           f"workload std={np.std(list(wl.values())):.2f}")
     return score, br, wl
 
-patients, beds = make_data()
-fz = FuzzyLogic()
-for p in patients:
-    p.priority = fz.calc_priority(p)
 
-print("Sanity checks on fuzzy priority:")
-for args in [(10, 50, 1, 10, 5), (9, 50, 1, 9, 5), (8, 50, 1, 8, 5),
-             (5, 50, 1, 5, 5), (1, 50, 1, 1, 5), (8, 80, 4, 8, 5)]:
-    print(f"  risk={args[0]:>2} vital={args[3]:>2} age={args[1]} comorb={args[2]} -> "
-          f"{fz.calc_priority(Patient(0, *args, 'general')):.1f}")
+if __name__ == "__main__":
+    patients, beds = make_data()
+    fz = FuzzyLogic()
+    for p in patients:
+        p.priority = fz.calc_priority(p)
 
+    print("Sanity checks on fuzzy priority:")
+    for args in [(10, 50, 1, 10, 5), (9, 50, 1, 9, 5), (8, 50, 1, 8, 5),
+                 (5, 50, 1, 5, 5), (1, 50, 1, 1, 5), (8, 80, 4, 8, 5)]:
+        print(f"  risk={args[0]:>2} vital={args[3]:>2} age={args[1]} comorb={args[2]} -> "
+              f"{fz.calc_priority(Patient(0, *args, 'general')):.1f}")
 
-greedy = greedy_baseline(patients, beds)
-print("\nRunning GA...")
-ga = GA(patients, beds)
-best = ga.evolve(seed_ind=[p.id for p in greedy] +
-                 [p.id for p in patients if p not in greedy])
-ga_assigned = ga.decode(best)
+    greedy = greedy_baseline(patients, beds)
+    print("\nRunning GA...")
+    ga = GA(patients, beds)
+    best = ga.evolve(seed_ind=[p.id for p in greedy] +
+                     [p.id for p in patients if p not in greedy])
+    ga_assigned = ga.decode(best)
 
-print("\n=== Baseline vs GA ===")
-g_score, _, _ = summarize("Greedy", greedy, beds)
-s_score, br, wl = summarize("GA", ga_assigned, beds)
-print(f"GA improvement over greedy: {100 * (s_score - g_score) / g_score:+.1f}%")
+    print("\n=== Baseline vs GA ===")
+    g_score, _, _ = summarize("Greedy", greedy, beds)
+    s_score, br, wl = summarize("GA", ga_assigned, beds)
+    print(f"GA improvement over greedy: {100 * (s_score - g_score) / g_score:+.1f}%")
 
-df = pd.DataFrame([{
-    "Bed": b.id, "Patient": p.id, "Priority": round(p.priority, 1),
-    "Risk": p.risk, "Vital": p.vital, "NeedsVent": p.needs_ventilator,
-    "Ventilator": b.ventilator, "Need": p.need, "BedSpecialty": b.specialty,
-    "Nurse": b.nurse_group,
-} for p, b in zip(ga_assigned, beds)])
-df.to_csv("bed_assignments.csv", index=False)
-print("\nSaved bed_assignments.csv")
+    df = pd.DataFrame([{
+        "Bed": b.id, "Patient": p.id, "Priority": round(p.priority, 1),
+        "Risk": p.risk, "Vital": p.vital, "NeedsVent": p.needs_ventilator,
+        "Ventilator": b.ventilator, "Need": p.need, "BedSpecialty": b.specialty,
+        "Nurse": b.nurse_group,
+    } for p, b in zip(ga_assigned, beds)])
+    df.to_csv("bed_assignments.csv", index=False)
+    print("\nSaved bed_assignments.csv")
 
-fig, ax = plt.subplots(1, 3, figsize=(15, 4))
-ax[0].plot(ga.history)
-ax[0].axhline(g_score, ls="--", c="r", label="greedy baseline")
-ax[0].set(title="GA convergence", xlabel="generation", ylabel="fitness")
-ax[0].legend()
-pr = sorted(p.priority for p in patients)
-ax[1].hist(pr, bins=20)
-ax[1].axvline(min(p.priority for p in ga_assigned), c="r", ls="--", label="lowest admitted")
-ax[1].set(title="Fuzzy priority (all patients)")
-ax[1].legend()
-ax[2].bar([f"G{g}" for g in wl], list(wl.values()))
-ax[2].set(title="Nurse workload")
-plt.tight_layout()
-plt.savefig("results.png", dpi=110)
-plt.show()
+    fig, ax = plt.subplots(1, 3, figsize=(15, 4))
+    ax[0].plot(ga.history)
+    ax[0].axhline(g_score, ls="--", c="r", label="greedy baseline")
+    ax[0].set(title="GA convergence", xlabel="generation", ylabel="fitness")
+    ax[0].legend()
+    pr = sorted(p.priority for p in patients)
+    ax[1].hist(pr, bins=20)
+    ax[1].axvline(min(p.priority for p in ga_assigned), c="r", ls="--", label="lowest admitted")
+    ax[1].set(title="Fuzzy priority (all patients)")
+    ax[1].legend()
+    ax[2].bar([f"G{g}" for g in wl], list(wl.values()))
+    ax[2].set(title="Nurse workload")
+    plt.tight_layout()
+    plt.savefig("results.png", dpi=110)
+    print("Saved results.png")

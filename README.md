@@ -1,5 +1,7 @@
 # ICU Bed Optimization using Fuzzy Logic and a Genetic Algorithm
 
+[![CI](https://github.com/keshav2811/icu-bed-otimization-using-FL-and-GA/actions/workflows/ci.yml/badge.svg)](https://github.com/keshav2811/icu-bed-otimization-using-FL-and-GA/actions/workflows/ci.yml)
+
 Built for **Cognitive CodeQuest 2025**. 150 patients compete for 40 ICU beds:
 
 1. **Fuzzy logic** turns each patient's risk score, vital-sign severity, age, comorbidities and clinician recommendation into an admission **priority (0–100)**.
@@ -9,8 +11,9 @@ Built for **Cognitive CodeQuest 2025**. 150 patients compete for 40 ICU beds:
 ## Run
 
 ```bash
-pip install numpy pandas matplotlib
+pip install -r requirements.txt
 python icu_bed_optimizer.py        # or open ICU_BED__ASSIGNMENT.ipynb
+pytest -v                          # 33 tests
 ```
 
 Outputs `bed_assignments.csv` and `results.png` (GA convergence, priority distribution, nurse workload).
@@ -36,12 +39,17 @@ Outputs `bed_assignments.csv` and `results.png` (GA convergence, priority distri
 | Bed specialty was generated but never used | — | Specialty match is now part of fitness |
 | Fitness looked patients up with a linear search | Slow | Dictionary lookup |
 
+## Tests and CI
+
+The tests check that priorities stay within 0–100, that the sickest patient gets top priority (regression test for the original bug), that priority **never drops** when risk or vitals rise across 27 age/comorbidity/recommendation combinations, and that both the greedy and GA assignments are valid (no patient gets two beds) with the GA never doing worse than greedy. GitHub Actions runs the tests and the optimizer on every push, and uploads `results.png` and `bed_assignments.csv`.
+
 ## Limitations
 
 The patient data is synthetic, and the fitness weights (`W_PRIORITY`, `W_VENT`, `W_SPEC`, `W_BALANCE`) are set by hand. A real deployment would calibrate them with clinicians and re-optimise as beds free up over time.
 
 ## Files
 
-- `icu_bed_optimizer.py`: full implementation (fuzzy system, GA, greedy baseline, plots)
+- `icu_bed_optimizer.py`: full implementation (fuzzy system, GA, greedy baseline, plots); importable as a module
+- `tests/test_icu.py`: pytest suite
 - `ICU_BED__ASSIGNMENT.ipynb`: the same code as a notebook, with commentary and outputs
 - `Presentation.pptx`: competition presentation
